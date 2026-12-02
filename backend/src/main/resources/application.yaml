@@ -1,6 +1,8 @@
 spring:
   application:
     name: backend
+  config:
+    import: optional:file:.env[.properties]
 
   datasource:
     url: jdbc:mysql://localhost:3307/asistente_clinico
@@ -22,11 +24,10 @@ spring:
 
 azure:
   ai:
-    endpoint: ${AZURE_ENDPOINT}
-    key: ${API_KEY_FOUNDRY}
-    model: ${FOUNDRY_MODEL}
-    version: ${FOUNDRY_MODEL_VERSION}
+    endpoint: ${AZURE_ENDPOINT:https://azure.com}
+    key: ${API_KEY_FOUNDRY:dummy-key}
+    model: ${FOUNDRY_MODEL:gpt-4.1-mini}
+    version: ${FOUNDRY_MODEL_VERSION:2025-04-14}
 
 server:
   port: 8080
-
