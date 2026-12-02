@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: backend
+
+  datasource:
+    url: jdbc:mysql://localhost:3307/asistente_clinico
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+
+azure:
+  ai:
+    endpoint: ${AZURE_ENDPOINT}
+    key: ${API_KEY_FOUNDRY}
+    model: ${FOUNDRY_MODEL}
+    version: ${FOUNDRY_MODEL_VERSION}
+
+server:
+  port: 8080
+
