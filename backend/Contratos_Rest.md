@@ -651,4 +651,3 @@ Los ejemplos comparten el mismo conjunto de datos para mantener la coherencia en
 
 - Los contratos 6, 7 y 8 solo muestran response; el 12 no indica si lleva body.
 - Solo los contratos 13 y 14 muestran errores específicos, además del formato de error estándar.
-- En el contrato 16 completé el `{` y el `}` del objeto raíz, que la captura original recortaba, y en el 18 usé `"total_elements": 1` (la imagen decía `"total elements": 1.`).

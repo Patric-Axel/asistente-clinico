@@ -103,7 +103,7 @@ tratamientos médicos.
 -   Renovación automática del access token.
 -   Autorización basada en roles.
 
-### Módulo de pacientes y asistente
+### Módulo de pacientes
 
 -   Registrar los datos personales del paciente.
 -   Consultar si un DNI está registrado, respetando los permisos.
@@ -1119,8 +1119,6 @@ El MVP se considera funcional cuando:
 Según la ERS aprobada, los siguientes pasos documentales y técnicos son:
 
 1.  Documentar individualmente los casos de uso.
-2.  Elaborar el script DDL de MySQL a partir del modelo de datos de la
-    sección 15.
 3.  Implementar los módulos del backend respetando las reglas y
     contratos de este documento.
 4.  Implementar y probar los contratos REST.
@@ -1134,5 +1132,4 @@ Según la ERS aprobada, los siguientes pasos documentales y técnicos son:
 
 Este README resume y organiza la **Especificación de Requisitos de
 Software (ERS), Asistente Clínico-Administrativo, versión 1.0, estado
-aprobado**. En caso de discrepancia, la ERS aprobada es la referencia
-funcional y contractual del MVP.
+aprobado**.
