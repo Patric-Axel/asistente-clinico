@@ -20,5 +20,13 @@ spring:
   jackson:
     property-naming-strategy: SNAKE_CASE
 
+azure:
+  ai:
+    endpoint: ${AZURE_ENDPOINT}
+    key: ${API_KEY_FOUNDRY}
+    model: ${FOUNDRY_MODEL}
+    version: ${FOUNDRY_MODEL_VERSION}
+
 server:
   port: 8080
+
