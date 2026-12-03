@@ -22,6 +22,11 @@ spring:
   jackson:
     property-naming-strategy: SNAKE_CASE
 
+security:
+  jwt:
+    secret: ${JWT_SECRET}:clave-secreta-por-defecto-para-desarrollo-y-ci-1234567890}
+
+
 azure:
   ai:
     endpoint: ${AZURE_ENDPOINT:https://azure.com}
