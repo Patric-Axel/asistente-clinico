@@ -477,13 +477,18 @@ El frontend invoca el endpoint automáticamente según el ciclo de 15
 minutos. La ERS establece que el refresh token no cambia durante la
 renovación y tiene un vencimiento máximo configurable.
 
+La vigencia inicial es de 30 días y se configura mediante
+`REFRESH_TOKEN_LIFETIME` (por ejemplo, `30d`).
+
 Errores: `400 VALIDATION_ERROR`, `401 REFRESH_TOKEN_INVALID`.
 
 **Cierre --- `POST /api/v1/auth/logout`**
 
-Entrada: `refresh_token`.
+Requiere `Authorization: Bearer <access_token>` y recibe `refresh_token`
+en el cuerpo. El refresh token debe pertenecer al usuario autenticado.
 
-Respuesta: `204 No Content`. El refresh token queda revocado.
+Respuesta: `204 No Content`. El refresh token queda revocado. El access
+token conserva su vigencia máxima de 15 minutos.
 
 ### 11.2 Pacientes y doctores
 

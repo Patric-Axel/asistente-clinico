@@ -1,0 +1,10 @@
+name: Local Auth API
+values:
+  - key: base_url
+    value: 'http://localhost:8080/api/v1'
+  - key: test_email
+    value: ''
+  - key: access_token
+    value: ''
+  - key: refresh_token
+    value: ''

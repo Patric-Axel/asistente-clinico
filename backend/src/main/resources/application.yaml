@@ -24,7 +24,11 @@ spring:
 
 security:
   jwt:
-    secret: ${JWT_SECRET}:clave-secreta-por-defecto-para-desarrollo-y-ci-1234567890}
+    secret: ${JWT_SECRET}
+
+auth:
+  refresh-token:
+    lifetime: ${REFRESH_TOKEN_LIFETIME:30d}
 
 
 azure:

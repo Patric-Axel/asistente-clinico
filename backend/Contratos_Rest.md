@@ -81,6 +81,10 @@ Base: `/api/v1`
 
 ## 3. POST /api/v1/auth/refresh
 
+La vigencia máxima del refresh token es configurable y, por defecto, de
+30 días (`REFRESH_TOKEN_LIFETIME=30d`). El refresh token no cambia al
+renovar el access token.
+
 **Request**
 
 ```json
@@ -103,6 +107,9 @@ Base: `/api/v1`
 
 ## 4. POST /api/v1/auth/logout
 
+**Autenticación:** requiere `Authorization: Bearer <access_token>`.
+El refresh token enviado debe pertenecer al usuario autenticado.
+
 **Request**
 
 ```json
@@ -113,7 +120,8 @@ Base: `/api/v1`
 
 **Response 204**
 
-Sin contenido.
+Sin contenido. El refresh token queda revocado; el access token conserva
+su vigencia máxima de 15 minutos.
 
 ---
 

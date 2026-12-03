@@ -6,6 +6,7 @@ import com.asistenteclinico.auth.service.JwtService;
 import com.asistenteclinico.common.config.TimeConfig;
 import com.asistenteclinico.security.config.JwtConfig;
 import com.asistenteclinico.security.config.SecurityConfig;
+import com.asistenteclinico.security.exception.ApiSecurityExceptionHandler;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = JwtAuthenticationTests.ProtectedEndpoint.class)
 @Import({SecurityConfig.class, JwtConfig.class, JwtService.class, TimeConfig.class,
-        JwtAuthenticationTests.ProtectedEndpoint.class})
+        ApiSecurityExceptionHandler.class, JwtAuthenticationTests.ProtectedEndpoint.class})
 @TestPropertySource(properties = "security.jwt.secret=test-secret-that-is-at-least-32-bytes-long")
 class JwtAuthenticationTests {
 
