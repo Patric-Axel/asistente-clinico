@@ -1,0 +1,54 @@
+# Registro de tareas asistidas por IA
+
+Registra cada tarea con la plantilla siguiente. Usa fecha y hora local con zona horaria; evita incluir credenciales, tokens o datos personales sensibles.
+
+## Plantilla
+
+### [Título de la tarea]
+- **Fecha y hora:** AAAA-MM-DD HH:mm (zona horaria)
+- **Detalle de la tarea:** Qué se solicitó y su alcance.
+- **Instrucción o prompt del usuario:** Resumen fiel o texto de la instrucción.
+- **Propuesta:** Enfoque sugerido por el asistente.
+- **Decisión del usuario:** Aprobación, ajustes o preferencia expresada; indicar «No aplica» si no hubo decisión explícita.
+- **Resultado logrado:** Archivos/cambios realizados y verificaciones ejecutadas.
+
+## Registro
+
+### Tarea 1: Actualizar la guía del repositorio y crear el registro IA
+- **Fecha y hora:** 2026-12-03 08:52 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Adaptar la guía de contribución para que exija seguir los contratos y reglas de negocio documentados, y crear un registro de tareas asistidas por IA.
+- **Instrucción o prompt del usuario:** «responder en español, ajustar en el agents los contratos las reglas de negocio del readme. y tambien crear un archivo log-ia.md dónde se registrará el titulo de la tarea, fecha y hora, detalle de la tarea, instruccion mia o prompt. tu propuesta, mi decision y lo que se logró.»
+- **Propuesta:** Escribir la guía en español, declarar `README.md` y `Contratos_Rest.md` como referencias al implementar, y crear `log-ia.md` con plantilla y entrada de esta tarea.
+- **Decisión del usuario:** Solicitó los cambios; no pidió una revisión previa.
+- **Resultado logrado:** Actualizado `AGENTS.md` con pautas explícitas sobre contratos, reglas de negocio, roles y documentación. Creado `log-ia.md` con la plantilla requerida y este registro.
+
+### Tarea 2: Acordar el flujo TDD para las próximas funciones
+- **Fecha y hora:** 2026-12-03 09:33 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Establecer un proceso de desarrollo iterativo que requiere pruebas antes de implementar, ejecución de pruebas sobre el código final y aprobación del usuario antes de avanzar a otra función.
+- **Instrucción o prompt del usuario:** «antes de empezar con la primera tarea del día, si necesitar realizar algun funcion vamos a trabajar con TDD, creas los tests, implementas la funcion, y corres los test nuevamente sin modificar el codigo, vas a solicitar mi aprobacion despues de correr los test en verde. los reviso y pasamos a la siguien funcion con el mismo flujo.»
+- **Propuesta:** Añadir el procedimiento al `AGENTS.md` para que se aplique a futuras tareas y registrar el acuerdo.
+- **Decisión del usuario:** Solicitó explícitamente ese flujo para trabajar función por función.
+- **Resultado logrado:** Añadida la sección «Flujo TDD y aprobación» a `AGENTS.md` y registrada esta pauta aquí. No se ejecutaron pruebas porque todavía no se ha iniciado una tarea de implementación.
+
+### Tarea 3: Usuarios, JWT y Spring Security — autorización base por roles
+- **Fecha y hora:** 2026-12-03 10:14 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Implementar y validar la primera unidad de seguridad: rutas administrativas requieren `RECEPCIONISTA`, rutas de autenticación son públicas y las demás requieren autenticación.
+- **Instrucción o prompt del usuario:** «Título: Usuarios, JWT y Spring Security. Descripcion: Entidades users y refresh_tokens, JWT de 15 minutos y configuración base de Spring Security con roles. Criterio de aceptación: Un endpoint protegido responde 401 sin token y 403 con rol incorrecto.» Luego indicó: «crea la clase SecurityConfig no te permite inportar en java test porque no existe.»
+- **Propuesta:** Empezar por la configuración base de seguridad como primera función revisable, con pruebas para 401 anónimo, 403 para `PACIENTE` y acceso permitido a `RECEPCIONISTA`; dejar entidades y JWT para unidades posteriores bajo aprobación.
+- **Decisión del usuario:** Indicó crear `SecurityConfig` para que el test pudiera importarla.
+- **Resultado logrado:** Agregados `SecurityConfig` y `SecurityAuthorizationTests`. La prueba enfocada terminó en verde: 3 tests, 0 fallos. El usuario dio su aprobación al solicitar continuar con entidades y JWT. La validación usa usuarios simulados de Spring Security; JWT y persistencia aún no forman parte de esta unidad.
+
+### Tarea 4: Usuarios, JWT y Spring Security — entidades de usuario y refresh token
+- **Fecha y hora:** 2026-12-03 10:15 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Crear las entidades JPA `User` y `RefreshToken` alineadas con las tablas existentes y sus roles; JWT queda para la siguiente unidad, sujeto a aprobación.
+- **Instrucción o prompt del usuario:** «vamos con las creación de entidades y jwt, enumerar las tareas de forma autoincremental en log-ia.md» dentro de la tarea «Usuarios, JWT y Spring Security». El usuario indicó también usar las anotaciones Lombok ya disponibles antes de aprobar las entidades.
+- **Propuesta:** Implementar primero y probar el mapeo de entidades según `V1__init.sql` y `README.md`; detenerse al pasar los tests en verde para revisión antes de iniciar JWT.
+- **Decisión del usuario:** Aprobó avanzar desde la configuración base hacia las entidades y JWT, manteniendo el flujo TDD función por función.
+- **Resultado logrado:** `User` y `RefreshToken` usan anotaciones Lombok; `Role` define los roles acordados. Pruebas de mapeo, API de entidades y seguridad en verde (7 tests, 0 fallos). Las pruebas de entidades verifican anotaciones y columnas esperadas, sin conexión real a MySQL. El usuario aprobó las entidades; JWT continúa en la siguiente unidad. Numeración autoincremental aplicada a las tareas registradas.
+### Tarea 5: Usuarios, JWT y Spring Security — emisión y validación de access tokens
+- **Fecha y hora:** 2026-12-03 11:03 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Emitir JWT de acceso con duración de 15 minutos, validar Bearer tokens y establecer roles de las claims para autorización.
+- **Instrucción o prompt del usuario:** «aprobado» para las entidades; continuar con JWT como siguiente unidad de la tarea «Usuarios, JWT y Spring Security».
+- **Propuesta:** Añadir pruebas para duración/claims del token, 401 sin token y 403 al presentar token de `PACIENTE` a una ruta administrativa. Implementar después emisión y validación con Spring Security; detenerse con pruebas verdes para revisión.
+- **Decisión del usuario:** Revisó los cambios de JWT y los aprobó el 2026-12-03.
+- **Resultado logrado:** Implementados `JwtConfig`, `JwtService` y validación Bearer JWT en Spring Security; `JWT_SECRET` es configuración obligatoria y debe tener al menos 32 bytes. Suite enfocada en verde: 12 tests, 0 fallos. Se verifican vigencia de 900 segundos, claims de usuario y rol, 401 sin token o con firma inválida, 403 con rol `PACIENTE` y acceso de `RECEPCIONISTA`. La unidad fue aprobada por el usuario tras la revisión.
