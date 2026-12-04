@@ -52,3 +52,27 @@ Registra cada tarea con la plantilla siguiente. Usa fecha y hora local con zona 
 - **Propuesta:** Añadir pruebas para duración/claims del token, 401 sin token y 403 al presentar token de `PACIENTE` a una ruta administrativa. Implementar después emisión y validación con Spring Security; detenerse con pruebas verdes para revisión.
 - **Decisión del usuario:** Revisó los cambios de JWT y los aprobó el 2026-12-03.
 - **Resultado logrado:** Implementados `JwtConfig`, `JwtService` y validación Bearer JWT en Spring Security; `JWT_SECRET` es configuración obligatoria y debe tener al menos 32 bytes. Suite enfocada en verde: 12 tests, 0 fallos. Se verifican vigencia de 900 segundos, claims de usuario y rol, 401 sin token o con firma inválida, 403 con rol `PACIENTE` y acceso de `RECEPCIONISTA`. La unidad fue aprobada por el usuario tras la revisión.
+### Tarea 6: Registro y consulta de doctores - entidades
+- **Fecha y hora:** 2026-12-04 10:21 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Iniciar la funcionalidad de registro y listado de doctores con horarios y especialidad, conforme al flujo TDD por unidades revisables.
+- **Instrucción o prompt del usuario:** «vamos a realizar la siguiente tarea POST y GET /admin/doctors y GET /doctors, con horarios y especialidad. Validaciones: 08:00 a 18:00 y sin días repetidos. criterio de aceptacion, La recepcionista registra un doctor con su horario y especialidad; el paciente lista solo doctores activos. Crea las entidades, repositorios, services y controller. dentro del paquete doctor.»
+- **Propuesta:** Crear primero las entidades JPA `Doctor` y `DoctorSchedule`, alineadas con las tablas existentes, y validar su mapeo antes de avanzar a repositorios y comportamiento de registro/listado.
+- **Decisión del usuario:** No aplica; el flujo requiere revisión y aprobación al cerrar cada unidad.
+- **Resultado logrado:** Añadidas las entidades `Doctor` y `DoctorSchedule`, los repositorios `DoctorRepository` y `DoctorScheduleRepository`, y `DoctorService` con validaciones de días únicos y horario entre 08:00 y 18:00. Pruebas de mapeo y servicio en verde (4 tests, 0 fallos). La descarga de dependencias requirió acceso a Maven Central. El controlador y los contratos HTTP quedan para la siguiente unidad revisable.
+
+
+### Tarea 7: Registro y consulta de doctores - excepciones y API REST
+- **Fecha y hora:** 2026-12-04 11:01 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Centralizar las excepciones del módulo doctor y terminar los endpoints administrativos y de consulta de doctores activos.
+- **Instrucción o prompt del usuario:** «manejar las excepciones en el paquete exception, luego continuar».
+- **Propuesta:** Añadir `doctor.exception` con respuesta `VALIDATION_ERROR` estándar y exponer POST/GET administrativos y GET para pacientes, con cobertura de roles, validaciones y formatos de contrato.
+- **Decisión del usuario:** Solicitó centralizar excepciones y continuar con el resto de la tarea.
+- **Resultado logrado:** Excepción y handler trasladados a `doctor.exception`; implementados DTO, controller y rutas `/api/v1/admin/doctors` y `/api/v1/doctors`. El registro valida campos, horarios 08:00–18:00 y días no repetidos; el listado de pacientes usa solo doctores activos y el administrativo admite paginación y filtro `active`. Contratos REST actualizados. Pruebas enfocadas en verde: 10 tests, 0 fallos.
+
+### Tarea 8: Function Calling - contrato de herramientas y prompt de sistema v1
+- **Fecha y hora:** 2026-12-04 11:56 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Definir las nueve herramientas de Function Calling y un prompt v1 que respete RN-06 y RN-09, no diagnostique y no anuncie confirmación antes del resultado persistido.
+- **Instrucción o prompt del usuario:** «Siguiente tarea: vamos a Definir las 9 herramientas (Function Calling) y el prompt de sistema v1: RN-06, RN-09, sin diagnóstico médico y sin anunciar confirmación antes del resultado. criterio de aceptacion:Definiciones en JSON versionadas en el repositorio.»
+- **Propuesta:** Publicar un contrato JSON estricto versionado con las nueve funciones del README, incorporar el prompt de sistema en el mismo artefacto y probar su estructura y reglas críticas.
+- **Decisión del usuario:** Aprobó el contrato y el prompt v1 el 2026-12-04.
+- **Resultado logrado:** Creado `src/main/resources/assistant/v1/contract.json` con las nueve herramientas, parámetros y esquemas estrictos; el prompt v1 fuerza confirmación explícita antes de `registrar_cita`, prohíbe diagnóstico y solo permite anunciar una cita confirmada tras resultado exitoso con estado `CONFIRMADA`. README actualizado. Pruebas del contrato en verde (2 tests, 0 fallos).
