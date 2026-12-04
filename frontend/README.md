@@ -1,66 +1,77 @@
 # Frontend · Asistente Clínico-Administrativo
 
-React + Vite. Tarea S1-05: estructura base, rutas por rol, cliente HTTP y datos simulados según los contratos de `BACKEND_SPEC.md` (sección 8).
+Aplicación web en React y Vite para pacientes y personal de recepción. Este frontend presenta las funciones disponibles y consume la API definida por el backend; no autentica usuarios, autoriza operaciones, aplica reglas de negocio ni persiste los datos por cuenta propia.
 
-## Requisitos
+## Responsabilidades
+
+- **Frontend:** pantallas, navegación, validaciones de experiencia de usuario, envío de solicitudes a la API y presentación de sus resultados. Los mocks permiten desarrollar la interfaz sin depender del backend.
+- **Backend:** autoridad para autenticar y autorizar, validar reglas de negocio, proteger datos y persistir cambios. Los contratos vigentes están en [`backend/README.md`](../backend/README.md) y [`backend/Contratos_Rest.md`](../backend/Contratos_Rest.md).
+
+El frontend debe respetar los roles `PACIENTE` y `RECEPCIONISTA` para organizar la experiencia, pero las rutas protegidas en el cliente no sustituyen la autorización del backend.
+
+## Requisitos y comandos
+
 - Node.js 20 o superior y npm.
 
-## Comandos
 ```bash
-npm install     # instala dependencias
-npm run dev     # servidor de desarrollo en http://localhost:5173
-npm test        # pruebas (Vitest + Testing Library)
-npm run build   # compilación de producción en dist/
+npm install
+npm run dev
+npm test
+npm run build
 ```
 
-## Datos simulados y backend real
-Por defecto la aplicación usa **datos simulados** (`src/api/mockApi.js`). Copia `.env.example` a `.env` para cambiarlo:
+## API real y mocks
 
-| Variable | Valor | Efecto |
+Por defecto, la aplicación usa datos simulados desde `src/api/mockApi.js`. Configura `frontend/.env` a partir de `.env.example`:
+
+| Variable | Valor por defecto | Efecto |
 |---|---|---|
-| `VITE_USE_MOCKS` | `true` (por defecto) | Usa `mockApi`: datos en memoria con las mismas reglas del backend |
-| `VITE_USE_MOCKS` | `false` | Usa `realApi`: llama al backend en `VITE_API_BASE_URL` |
-| `VITE_API_BASE_URL` | `/api/v1` | En desarrollo, Vite redirige `/api` a `http://localhost:8080` (`vite.config.js`) |
+| `VITE_USE_MOCKS` | `true` | Usa la implementación simulada. |
+| `VITE_USE_MOCKS` | `false` | Usa el backend para autenticación y doctores; las funciones sin endpoint implementado muestran un estado no disponible. |
+| `VITE_API_BASE_URL` | `/api/v1` | Prefijo de API; Vite redirige `/api` al backend local en el puerto 8080. |
 
-Las pantallas importan solo `api` (`src/api/index.js`); no saben cuál de las dos se usa.
+Las páginas consumen la interfaz compartida por `src/api/index.js`, sin acoplarse a la implementación real o simulada. Al usar el backend, solo se activan autenticación, listado/registro administrativo de doctores y listado de doctores activos porque esas rutas existen actualmente. Los adaptadores de pacientes y citas se conservan en `realApi` para su integración posterior, pero no envían solicitudes hasta que el backend implemente esas rutas. Los mocks son datos de desarrollo y no reemplazan la validación del backend.
 
-**Usuarios de prueba (solo con datos simulados):** `paciente@demo.com` y `recepcion@demo.com`, clave `Clave123*`.
+**Cuentas de demostración con mocks:** `paciente@demo.com` y `recepcion@demo.com`, contraseña `Clave123*`.
 
-## Estructura
-```
-src/
-├── api/
-│   ├── httpClient.js   fetch con Bearer, cookie (credentials: include), ApiError y reintento tras 401
-│   ├── realApi.js      un método por endpoint de BACKEND_SPEC.md
-│   ├── mockApi.js      misma interfaz, datos en memoria y reglas de negocio simuladas
-│   └── index.js        elige realApi o mockApi según VITE_USE_MOCKS
-├── auth/
-│   ├── AuthContext.jsx sesión: access token solo en memoria, recuperación al recargar, renovación automática
-│   └── jwt.js          lectura de claims (role, sub)
-├── routes/             AppRoutes y ProtectedRoute (guardia por rol)
-├── layouts/            PatientLayout y ReceptionLayout
-├── pages/              login, registro, 403, 404, patient/*, reception/*
-├── hooks/useAsync.js   carga de datos con estados loading/error
-└── components/         AsyncView y utilidades de formato
-```
+## Autenticación y contratos
 
-## Rutas
-| Ruta | Acceso |
+La API base es `/api/v1`. Los endpoints y esquemas completos se mantienen en `backend/Contratos_Rest.md`; el frontend no debe redefinirlos en este documento.
+
+- El login envía `email` y `password` a `POST /auth/login`. La respuesta incluye `access_token`, `refresh_token`, `expires_in` y el usuario con su rol.
+- El registro público envía `email` y `password` a `POST /auth/register`; el backend crea siempre una cuenta `PACIENTE`.
+- El `access_token` y el `refresh_token` del backend real se conservan solo en memoria; ninguno se guarda en `localStorage` ni en `sessionStorage`.
+- Según el contrato actual, `POST /auth/refresh` recibe `{ "refresh_token": "..." }`. El refresh token no cambia al renovar el access token; su vigencia predeterminada es de 30 días.
+- La renovación automática solicita un nuevo access token 60 segundos antes de su expiración. Si la renovación falla, se cierra la sesión local. Al recargar la aplicación en modo backend real, se requiere iniciar sesión de nuevo porque el contrato no define una cookie ni otro mecanismo de restauración del refresh token.
+- `POST /auth/logout` requiere el access token en `Authorization: Bearer ...` y el refresh token en el cuerpo; responde `204 No Content`.
+- Los errores siguen el formato común documentado por el backend (`success: false`, `error.code`, `error.message` y, opcionalmente, `error.details`). La presentación de errores no sustituye las validaciones del servidor.
+
+En modo mock, el refresh token se simula localmente para poder representar la renovación y recuperación de sesión. Esa persistencia es exclusiva del entorno simulado; el modo real mantiene ambos tokens en memoria y sigue el contrato HTTP del backend.
+
+## Rutas de la aplicación
+
+| Ruta | Rol |
 |---|---|
 | `/login`, `/registro` | Público |
-| `/paciente/chat`, `/paciente/doctores`, `/paciente/perfil` | PACIENTE |
-| `/recepcion/doctores`, `/recepcion/pacientes`, `/recepcion/citas` | RECEPCIONISTA |
-| `/403` | Rol sin permiso para la ruta pedida |
+| `/paciente/chat`, `/paciente/doctores`, `/paciente/perfil` | `PACIENTE` |
+| `/recepcion/doctores`, `/recepcion/pacientes`, `/recepcion/citas` | `RECEPCIONISTA` |
+| `/403` | Usuario autenticado sin acceso a la ruta |
 
-`/` redirige a la interfaz del rol. Sin sesión, las rutas protegidas llevan al login y, al ingresar, se vuelve a la ruta pedida.
+`/` dirige al área correspondiente al rol. Al intentar abrir una ruta protegida sin sesión, se redirige a login y luego se regresa a la ruta solicitada.
 
-## Autenticación (según BACKEND_SPEC.md)
-- El **access token** (JWT, 15 minutos) vive solo en memoria; nunca en `localStorage`.
-- El **refresh token** viaja en una cookie `HttpOnly`: el frontend no lo ve. `POST /auth/refresh` y `/auth/logout` se llaman sin cuerpo.
-- Se renueva el access token automáticamente 60 s antes de vencer, y al recargar la página se recupera la sesión con `/auth/refresh`.
-- Con datos simulados, la cookie se imita con una clave en `localStorage` (`mock_refresh_session`).
+## Estructura
 
-## Fuera de esta tarea (semana 2)
-- Interfaz del chat del paciente (S2-10): `ChatPage` es un marcador.
-- Formulario para registrar doctores y listas con paginación y filtros (S2-11): hoy las listas muestran la primera página.
-- El endpoint del chat aún no está decidido (BACKEND_SPEC.md, sección 14).
+```text
+src/
+├── api/          cliente HTTP, adaptadores real/mock y selector
+├── auth/         contexto de sesión y lectura de claims JWT
+├── routes/       rutas de aplicación y protección por rol
+├── layouts/      áreas de paciente y recepción
+├── pages/        pantallas públicas y por rol
+├── hooks/        utilidades para carga asíncrona
+└── components/  componentes compartidos y formato
+```
+
+## Alcance de esta interfaz
+
+Las pantallas de paciente y recepción se alimentan de mocks cuando `VITE_USE_MOCKS=true`. La conversación con IA y la gestión avanzada de listados quedan sujetas a los contratos y alcance que publique el backend; el frontend no debe inventar endpoints para cubrir funciones aún no contratadas.

@@ -1,9 +1,10 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { USE_MOCKS } from '../config';
 
-/** Estructura común de las interfaces por rol: cabecera con cierre de sesión, menú lateral y contenido. */
+/** Estructura común de las interfaces por rol. */
 export default function AppLayout({ title, links }) {
-  const { logout } = useAuth();
+  const { logout, role } = useAuth();
   const navigate = useNavigate();
 
   async function handleLogout() {
@@ -12,20 +13,41 @@ export default function AppLayout({ title, links }) {
   }
 
   return (
-    <div className="layout">
+    <div className="app-shell">
       <header className="topbar">
-        <strong>{title}</strong>
-        <button type="button" className="link-button" onClick={handleLogout}>Cerrar sesión</button>
+        <Link className="brand" to="/" aria-label="Clínica Serena, ir al inicio">
+          <span className="brand-mark" aria-hidden="true">s</span>
+          <span className="brand-copy"><strong>serena</strong><small>CLÍNICA · ATENCIÓN CERCANA</small></span>
+        </Link>
+        <div className="topbar-actions">
+          {USE_MOCKS && <span className="demo-pill"><span aria-hidden="true">●</span> Demo</span>}
+          <span className="role-pill">{role === 'RECEPCIONISTA' ? 'Recepción' : 'Paciente'}</span>
+          <button type="button" className="logout-button" onClick={handleLogout}>Cerrar sesión</button>
+        </div>
       </header>
-      <div className="layout-body">
-        <nav className="sidebar" aria-label="Menú principal">
-          {links.map((l) => (
-            <NavLink key={l.to} to={l.to} className={({ isActive }) => (isActive ? 'active' : undefined)}>
-              {l.label}
-            </NavLink>
-          ))}
-        </nav>
-        <main className="content"><Outlet /></main>
+
+      <div className="workspace">
+        <aside className="sidebar">
+          <p className="sidebar-label">{title}</p>
+          <nav aria-label="Menú principal" className="primary-nav">
+            {links.map((link) => (
+              <NavLink key={link.to} to={link.to} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+                <span className="nav-icon" aria-hidden="true">{link.icon}</span>
+                <span>{link.label}</span>
+                {link.to.endsWith('chat') && <span className="nav-dot" aria-label="Disponible" />}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="sidebar-note">
+            <span className="note-sparkle" aria-hidden="true">✦</span>
+            <p>Estamos aquí para acompañarte en cada paso.</p>
+          </div>
+          <div className="sidebar-footer">Asistente Clínico-Administrativo</div>
+        </aside>
+
+        <main className="main-content">
+          <Outlet />
+        </main>
       </div>
     </div>
   );

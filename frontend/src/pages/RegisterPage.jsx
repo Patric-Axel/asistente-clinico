@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
-const EMPTY = { email: '', password: '', dni: '', firstName: '', lastName: '', phone: '' };
+const EMPTY = { email: '', password: '' };
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -18,9 +18,8 @@ export default function RegisterPage() {
     setDetails([]);
     setSubmitting(true);
     try {
-      const body = { ...form, phone: form.phone || undefined };
-      await register(body);
-      navigate('/login', { replace: true });
+      await register({ email: form.email.trim(), password: form.password });
+      navigate('/login', { replace: true, state: { registered: true } });
     } catch (e) {
       setError(e.message);
       setDetails(e.details ?? []);
@@ -30,26 +29,19 @@ export default function RegisterPage() {
   }
 
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value });
-  const field = (id, label, props = {}) => (
-    <>
-      <label htmlFor={id}>{label}</label>
-      <input id={id} value={form[id]} onChange={update(id)} {...props} />
-    </>
-  );
 
   return (
     <div className="auth-page">
       <form className="card" onSubmit={handleSubmit}>
         <h1>Registro de paciente</h1>
-        {field('firstName', 'Nombres', { required: true, maxLength: 80 })}
-        {field('lastName', 'Apellidos', { required: true, maxLength: 80 })}
-        {field('dni', 'DNI (8 dígitos)', { required: true, inputMode: 'numeric', pattern: '\\d{8}', maxLength: 8 })}
-        {field('phone', 'Teléfono (opcional)', { type: 'tel', maxLength: 20 })}
-        {field('email', 'Correo electrónico', { type: 'email', required: true, maxLength: 120 })}
-        {field('password', 'Contraseña (8 a 72 caracteres)', { type: 'password', required: true, minLength: 8, maxLength: 72 })}
+        <p className="muted">Crea una cuenta de paciente para acceder al sistema.</p>
+        <label htmlFor="email">Correo electrónico</label>
+        <input id="email" type="email" value={form.email} onChange={update('email')} required maxLength={120} autoComplete="email" />
+        <label htmlFor="password">Contraseña (8 a 72 caracteres)</label>
+        <input id="password" type="password" value={form.password} onChange={update('password')} required minLength={8} maxLength={72} autoComplete="new-password" />
         {error && <p className="error" role="alert">{error}</p>}
         {details.length > 0 && (
-          <ul className="error">{details.map((d) => <li key={d.field}>{d.field}: {d.message}</li>)}</ul>
+          <ul className="error">{details.map((detail, index) => <li key={`${detail.field}-${index}`}>{detail.message}</li>)}</ul>
         )}
         <button type="submit" disabled={submitting}>{submitting ? 'Registrando…' : 'Registrarme'}</button>
         <p className="muted">¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></p>

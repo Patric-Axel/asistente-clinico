@@ -5,8 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    // Con el backend real, frontend y API comparten origen en desarrollo:
-    // la cookie del refresh token (SameSite=Strict) funciona sin CORS.
+    // En desarrollo, las solicitudes /api se reenvían al backend local.
     proxy: { '/api': { target: 'http://localhost:8080', changeOrigin: true } },
   },
   test: {
