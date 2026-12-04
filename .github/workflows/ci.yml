@@ -65,6 +65,7 @@ jobs:
       FOUNDRY_MODEL: dummy-model
       FOUNDRY_MODEL_VERSION: dummy-version
       JWT_SECRET: ${{ secrets.JWT_SECRET || 'clave-ficticia-de-respaldo-32-caracteres-123456' }}
+      REFRESH_TOKEN_LIFETIME: 30d
 
     steps:
       - name: Checkout repository
