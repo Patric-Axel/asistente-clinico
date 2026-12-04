@@ -24,6 +24,7 @@ Base: `/api/v1`
 | 16 | GET | `/api/v1/admin/appointments` |
 | 17 | POST | `/api/v1/admin/doctors` |
 | 18 | GET | `/api/v1/admin/doctors` |
+| 19 | POST | `/api/v1/assistant/messages` |
 
 ---
 
@@ -632,6 +633,44 @@ GET /api/v1/admin/doctors?active=true
   "total_pages": 1
 }
 ```
+
+---
+
+## 19. POST /api/v1/assistant/messages
+
+**Autenticación:** requiere `Authorization: Bearer <access_token>`.
+
+El cliente conserva los mensajes recientes de la sesión y los envía en orden
+cronológico junto con el mensaje actual. La conversación no se persiste en el
+backend ni en el proveedor. Al cerrar o reiniciar la sesión, el cliente
+descarta el contexto.
+
+**Request**
+
+```json
+{
+  "messages": [
+    {"role": "user", "content": "¿Cuál es mi última cita?"},
+    {"role": "assistant", "content": "Voy a consultar tus citas."},
+    {"role": "user", "content": "¿Y cuándo es?"}
+  ]
+}
+```
+
+**Response 200**
+
+```json
+{
+  "response": "Tu última cita es el 7 de diciembre a las 09:00."
+}
+```
+
+Las herramientas obtienen la identidad del usuario o paciente exclusivamente
+del JWT autenticado; nunca aceptan identificadores de identidad desde los
+mensajes ni desde argumentos generados por el modelo. Para consultar citas y
+otros datos vigentes, el asistente debe usar las herramientas autorizadas que
+consultan la fuente de datos. El historial aporta contexto conversacional,
+pero no autoriza operaciones ni es fuente de verdad.
 
 ---
 

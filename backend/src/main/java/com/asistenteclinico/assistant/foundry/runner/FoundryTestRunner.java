@@ -9,9 +9,11 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
+@ConditionalOnProperty(prefix = "azure.ai", name = "smoke-test-enabled", havingValue = "true")
 @Profile("!test") // No se ejecutará cuando el perfil 'test' esté activo
 @RequiredArgsConstructor
 public class FoundryTestRunner implements CommandLineRunner {

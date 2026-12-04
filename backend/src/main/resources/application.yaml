@@ -37,6 +37,7 @@ azure:
     key: ${API_KEY_FOUNDRY:dummy-key}
     model: ${FOUNDRY_MODEL:gpt-4.1-mini}
     version: ${FOUNDRY_MODEL_VERSION:2025-04-14}
+    smoke-test-enabled: ${AZURE_AI_SMOKE_TEST_ENABLED:false}
 
 server:
   port: 8080

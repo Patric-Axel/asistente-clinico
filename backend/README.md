@@ -731,12 +731,33 @@ Errores: `400 VALIDATION_ERROR`, `403 ACCESS_DENIED`.
 
 ### 11.8 Asistente IA
 
-`POST /api/v1/assistant/chat` envía un mensaje de texto al modelo configurado
-en Azure AI Foundry. Requiere autenticación.
+`POST /api/v1/assistant/messages` envía al modelo en Azure AI Foundry los
+mensajes recientes que el cliente conserva para la sesión. Requiere
+autenticación mediante JWT. El cliente envía el contexto en orden cronológico,
+incluyendo el mensaje actual; el backend no persiste la conversación ni el
+proveedor guarda el historial. Al cerrar o reiniciar la sesión, el cliente
+descarta el contexto.
 
-Entrada: `{"message":"Responde únicamente: conexión correcta"}`
+Las herramientas obtienen la identidad del usuario desde el JWT autenticado;
+nunca aceptan identificadores de usuario o paciente proporcionados en los
+mensajes o argumentos del modelo. Para preguntas sobre citas y otros datos
+vigentes, el asistente consulta las fuentes de datos mediante herramientas
+autorizadas. El historial conversacional no otorga permisos ni es fuente de
+verdad para esos datos.
 
-Respuesta: `{"response":"conexión correcta"}`
+Entrada:
+
+```json
+{
+  "messages": [
+    {"role": "user", "content": "¿Cuál es mi última cita?"},
+    {"role": "assistant", "content": "Voy a consultar tus citas."},
+    {"role": "user", "content": "¿Y cuándo es?"}
+  ]
+}
+```
+
+Respuesta `200 OK`: `{"response":"Tu última cita es el 7 de diciembre a las 09:00."}`
 
 ## 12. Contratos de Function Calling
 
