@@ -200,6 +200,8 @@ su vigencia máxima de 15 minutos.
 
 ## 8. GET /api/v1/doctors
 
+Lista únicamente doctores activos. Requiere autenticación de paciente.
+
 **Response 200**
 
 ```json
@@ -532,6 +534,13 @@ Registrar doctor con horario y especialidad.
 }
 ```
 
+**Validaciones**
+
+- `first_name`, `last_name` y `specialty` son obligatorios y admiten hasta 80 caracteres.
+- Debe enviarse al menos un horario y cada día de la semana puede aparecer una sola vez.
+- `start_time` debe ser igual o posterior a `08:00`; `end_time` debe ser igual o anterior a `18:00` y posterior a `start_time`.
+- Los errores de validación responden HTTP 400 con el formato estándar `VALIDATION_ERROR`.
+
 **Response 201**
 
 ```json
@@ -569,7 +578,7 @@ Registrar doctor con horario y especialidad.
 
 ## 18. GET /api/v1/admin/doctors
 
-Listado administrativo de doctores.
+Listado administrativo de doctores, incluidos los inactivos salvo que se solicite `active=true`.
 
 **Request**
 

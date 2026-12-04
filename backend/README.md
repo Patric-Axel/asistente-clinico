@@ -740,6 +740,10 @@ Respuesta: `{"response":"conexión correcta"}`
 
 ## 12. Contratos de Function Calling
 
+Las nueve definiciones estrictas y el prompt de sistema v1 están
+versionados en `src/main/resources/assistant/v1/contract.json`; ese
+archivo es la fuente para integrar Function Calling.
+
 Cada herramienta invoca la misma lógica de negocio que su endpoint REST
 equivalente. Se ejecuta con la identidad del paciente autenticado.
 
