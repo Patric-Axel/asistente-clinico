@@ -1,0 +1,3 @@
+$kind: collection
+name: Auth Endpoints
+description: Requests and contract assertions for the four authentication endpoints.

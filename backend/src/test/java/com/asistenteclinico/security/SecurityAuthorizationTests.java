@@ -2,6 +2,7 @@ package com.asistenteclinico.security;
 
 import com.asistenteclinico.security.config.SecurityConfig;
 import com.asistenteclinico.security.config.JwtConfig;
+import com.asistenteclinico.security.exception.ApiSecurityExceptionHandler;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -14,7 +15,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = SecurityAuthorizationTests.ProtectedEndpoint.class)
-@Import({SecurityConfig.class, JwtConfig.class, SecurityAuthorizationTests.ProtectedEndpoint.class})
+@Import({SecurityConfig.class, JwtConfig.class, ApiSecurityExceptionHandler.class,
+        SecurityAuthorizationTests.ProtectedEndpoint.class})
 @TestPropertySource(properties = "security.jwt.secret=test-secret-that-is-at-least-32-bytes-long")
 class SecurityAuthorizationTests {
 

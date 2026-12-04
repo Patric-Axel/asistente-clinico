@@ -1,0 +1,30 @@
+$kind: http-request
+name: Register patient
+order: 1000
+method: POST
+url: '{{base_url}}/auth/register'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{test_email}}",
+      "password": "PostmanTest123*"
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      pm.environment.set('test_email', `postman-${Date.now()}@example.com`);
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('register returns 201', () => pm.response.to.have.status(201));
+      const body = pm.response.json();
+      pm.test('registration creates a PACIENTE account', () => {
+        pm.expect(body.role).to.eql('PACIENTE');
+        pm.expect(body.email).to.eql(pm.environment.get('test_email'));
+        pm.expect(body.user_id).to.be.a('number');
+      });
