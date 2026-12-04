@@ -5,61 +5,82 @@ import { decodeJwt } from './jwt';
 
 const AuthContext = createContext(null);
 
-// El access token dura 15 minutos: se renueva solo, 60 s antes de vencer, hasta cerrar sesión.
+// El access token dura 15 minutos: se renueva 60 s antes de vencer.
 const RENEW_MARGIN_SECONDS = 60;
 
 export function AuthProvider({ children }) {
   // status: 'loading' (recuperando sesión) | 'authenticated' | 'anonymous'
   const [session, setSession] = useState({ status: 'loading', role: null, userId: null });
   const tokenRef = useRef(null); // el access token vive solo en memoria
+  const refreshTokenRef = useRef(null); // el contrato entrega el refresh token en JSON
   const timerRef = useRef(null);
   const renewRef = useRef(null);
+  const renewPromiseRef = useRef(null);
 
   const clearSession = useCallback(() => {
     clearTimeout(timerRef.current);
     tokenRef.current = null;
+    refreshTokenRef.current = null;
+    api.auth.clearStoredRefreshToken?.();
     setSession({ status: 'anonymous', role: null, userId: null });
   }, []);
 
-  const applyToken = useCallback((accessToken, expiresIn, role) => {
+  const applyToken = useCallback((accessToken, expiresIn, role, userId) => {
     tokenRef.current = accessToken;
     const claims = decodeJwt(accessToken);
-    setSession({ status: 'authenticated', role: role ?? claims?.role ?? null, userId: claims?.sub ?? null });
+    setSession({ status: 'authenticated', role: role ?? claims?.role ?? null, userId: userId ?? claims?.sub ?? null });
     clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => renewRef.current?.(), Math.max((expiresIn - RENEW_MARGIN_SECONDS) * 1000, 5000));
+    timerRef.current = setTimeout(
+      () => renewRef.current?.(),
+      Math.max((expiresIn - RENEW_MARGIN_SECONDS) * 1000, 5000),
+    );
   }, []);
 
-  /** Renueva el access token con el refresh token (cookie). Devuelve el nuevo token o null. */
+  /** Renueva el access token usando el refresh token guardado en memoria. */
   const renew = useCallback(async () => {
-    try {
-      const { accessToken, expiresIn } = await api.auth.refresh();
-      applyToken(accessToken, expiresIn);
-      return accessToken;
-    } catch {
+    if (!refreshTokenRef.current) {
       clearSession();
       return null;
     }
+    if (renewPromiseRef.current) return renewPromiseRef.current;
+
+    const pending = (async () => {
+      try {
+        const { accessToken, expiresIn } = await api.auth.refresh(refreshTokenRef.current);
+        applyToken(accessToken, expiresIn);
+        return accessToken;
+      } catch {
+        clearSession();
+        return null;
+      } finally {
+        renewPromiseRef.current = null;
+      }
+    })();
+    renewPromiseRef.current = pending;
+    return pending;
   }, [applyToken, clearSession]);
   renewRef.current = renew;
 
   useEffect(() => {
     configureHttp({ getToken: () => tokenRef.current, refresh: () => renewRef.current() });
-    renew(); // al cargar o recargar la página recupera la sesión desde la cookie
+    // Solo el mock puede recuperar un refresh token local. El backend entrega el suyo
+    // en la respuesta de login y no define una cookie para restaurar la sesión real.
+    refreshTokenRef.current = api.auth.getStoredRefreshToken?.() ?? null;
+    if (refreshTokenRef.current) renew();
+    else setSession({ status: 'anonymous', role: null, userId: null });
     return () => clearTimeout(timerRef.current);
   }, [renew]);
 
-  const login = useCallback(
-    async (email, password) => {
-      const { accessToken, expiresIn, role } = await api.auth.login({ email, password });
-      applyToken(accessToken, expiresIn, role);
-      return role;
-    },
-    [applyToken],
-  );
+  const login = useCallback(async (email, password) => {
+    const { accessToken, refreshToken, expiresIn, role, userId } = await api.auth.login({ email, password });
+    refreshTokenRef.current = refreshToken ?? null;
+    applyToken(accessToken, expiresIn, role, userId);
+    return role;
+  }, [applyToken]);
 
   const logout = useCallback(async () => {
     try {
-      await api.auth.logout();
+      await api.auth.logout(refreshTokenRef.current);
     } finally {
       clearSession();
     }

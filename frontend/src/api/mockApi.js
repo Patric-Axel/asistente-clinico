@@ -1,8 +1,7 @@
 import { ApiError, getAccessToken } from './httpClient';
 import { createMockJwt, decodeJwt } from '../auth/jwt';
 
-// API simulada: misma forma que realApi, con datos en memoria y las mismas reglas de negocio
-// (BACKEND_SPEC.md) para poder desarrollar el frontend sin backend.
+// API simulada con datos en memoria para desarrollar el frontend sin backend.
 
 let delayMs = 250;
 export function setMockDelay(ms) {
@@ -10,7 +9,7 @@ export function setMockDelay(ms) {
 }
 const wait = () => new Promise((resolve) => setTimeout(resolve, delayMs));
 
-// Simula la cookie del refresh token. En el backend real es una cookie HttpOnly.
+// La persistencia de esta credencial solo simula el refresh token del backend.
 const SESSION_KEY = 'mock_refresh_session';
 
 const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
@@ -149,36 +148,35 @@ export const mockApi = {
       const details = [];
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email ?? '')) details.push({ field: 'email', message: 'Correo no válido.' });
       if ((data.password ?? '').length < 8 || data.password.length > 72) details.push({ field: 'password', message: 'Debe tener entre 8 y 72 caracteres.' });
-      if (!/^\d{8}$/.test(data.dni ?? '')) details.push({ field: 'dni', message: 'Debe tener 8 dígitos.' });
-      if (!data.firstName?.trim()) details.push({ field: 'firstName', message: 'Obligatorio.' });
-      if (!data.lastName?.trim()) details.push({ field: 'lastName', message: 'Obligatorio.' });
       if (details.length) throw validation(details);
       if (db.users.some((u) => u.email === data.email)) throw new ApiError(409, 'EMAIL_ALREADY_EXISTS', 'El correo ya está registrado');
-      if (db.patients.some((p) => p.dni === data.dni)) throw new ApiError(409, 'DNI_ALREADY_EXISTS', 'El DNI ya está registrado');
       const user = { id: db.nextIds.user++, email: data.email, password: data.password, role: 'PACIENTE' };
-      const patient = { id: db.nextIds.patient++, userId: user.id, dni: data.dni, firstName: data.firstName, lastName: data.lastName, phone: data.phone ?? null };
       db.users.push(user);
-      db.patients.push(patient);
-      return { userId: user.id, patientId: patient.id, email: user.email, role: 'PACIENTE', message: 'Usuario registrado correctamente' };
+      return { userId: user.id, email: user.email, role: 'PACIENTE' };
     },
     async login({ email, password }) {
       await wait();
       const user = db.users.find((u) => u.email === email && u.password === password);
       if (!user) throw new ApiError(401, 'INVALID_CREDENTIALS', 'Correo o contraseña incorrectos.');
-      localStorage.setItem(SESSION_KEY, String(user.id));
-      return { accessToken: createMockJwt({ sub: user.id, role: user.role }), tokenType: 'Bearer', expiresIn: 900, role: user.role };
+      const refreshToken = `mock-refresh-${user.id}`;
+      localStorage.setItem(SESSION_KEY, refreshToken);
+      return { accessToken: createMockJwt({ sub: user.id, role: user.role }), refreshToken, tokenType: 'Bearer', expiresIn: 900, role: user.role, userId: user.id };
     },
-    async refresh() {
+    async refresh(refreshToken) {
       await wait();
-      const user = db.users.find((u) => u.id === Number(localStorage.getItem(SESSION_KEY)));
+      const storedToken = localStorage.getItem(SESSION_KEY);
+      const userId = Number(storedToken?.replace('mock-refresh-', ''));
+      const user = storedToken === refreshToken && userId ? db.users.find((u) => u.id === userId) : null;
       if (!user) throw new ApiError(401, 'REFRESH_TOKEN_INVALID', 'Sesión no válida o vencida.');
       return { accessToken: createMockJwt({ sub: user.id, role: user.role }), expiresIn: 900 };
     },
-    async logout() {
+    async logout(refreshToken) {
       await wait();
-      localStorage.removeItem(SESSION_KEY);
+      if (localStorage.getItem(SESSION_KEY) === refreshToken) localStorage.removeItem(SESSION_KEY);
       return null;
     },
+    getStoredRefreshToken: () => localStorage.getItem(SESSION_KEY),
+    clearStoredRefreshToken: () => localStorage.removeItem(SESSION_KEY),
   },
 
   patients: {

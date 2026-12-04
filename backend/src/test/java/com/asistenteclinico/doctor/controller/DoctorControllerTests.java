@@ -107,6 +107,14 @@ class DoctorControllerTests {
 
     @Test
     @WithMockUser(roles = "RECEPCIONISTA")
+    void receptionistCannotUsePatientDoctorList() throws Exception {
+        mockMvc.perform(get("/api/v1/doctors"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("ACCESS_DENIED"));
+    }
+
+    @Test
+    @WithMockUser(roles = "RECEPCIONISTA")
     void adminDoctorListReturnsPagedDoctors() throws Exception {
         when(doctorService.findAllDoctors()).thenReturn(List.of(doctor("Carlos", true, 1L)));
 

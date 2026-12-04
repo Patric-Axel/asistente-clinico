@@ -35,6 +35,7 @@ export default function LoginPage() {
     <div className="auth-page">
       <form className="card" onSubmit={handleSubmit}>
         <h1>Iniciar sesión</h1>
+        {location.state?.registered && <p className="success" role="status">Tu cuenta fue creada. Ya puedes iniciar sesión.</p>}
         <label htmlFor="email">Correo electrónico</label>
         <input id="email" type="email" value={form.email} onChange={update('email')} required autoComplete="username" />
         <label htmlFor="password">Contraseña</label>

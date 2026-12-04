@@ -17,10 +17,6 @@ docs/      # Documentación funcional y técnica
 4. Revisión obligatoria de al menos 1 revisor.
 5. Merge solo con CI exitoso.
 
-## Convención de ramas
 
-- feature/*
-- bugfix/*
-- hotfix/*
-- release/*
+
 

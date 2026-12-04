@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../config';
 
-/** Error normalizado de la API: { status, code, message, details } (formato de la sección 9 de BACKEND_SPEC.md). */
+/** Error normalizado de la API según el envelope definido en backend/Contratos_Rest.md. */
 export class ApiError extends Error {
   constructor(status, code, message, details = []) {
     super(message);
@@ -44,9 +44,9 @@ async function toApiError(response) {
   }
   return new ApiError(
     response.status,
-    data?.code ?? 'UNKNOWN_ERROR',
-    data?.message ?? 'Ocurrió un error inesperado.',
-    data?.details ?? [],
+    data?.error?.code ?? data?.code ?? 'UNKNOWN_ERROR',
+    data?.error?.message ?? data?.message ?? 'Ocurrió un error inesperado.',
+    data?.error?.details ?? data?.details ?? [],
   );
 }
 

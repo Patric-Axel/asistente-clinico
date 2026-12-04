@@ -76,3 +76,11 @@ Registra cada tarea con la plantilla siguiente. Usa fecha y hora local con zona 
 - **Propuesta:** Publicar un contrato JSON estricto versionado con las nueve funciones del README, incorporar el prompt de sistema en el mismo artefacto y probar su estructura y reglas críticas.
 - **Decisión del usuario:** Aprobó el contrato y el prompt v1 el 2026-12-04.
 - **Resultado logrado:** Creado `src/main/resources/assistant/v1/contract.json` con las nueve herramientas, parámetros y esquemas estrictos; el prompt v1 fuerza confirmación explícita antes de `registrar_cita`, prohíbe diagnóstico y solo permite anunciar una cita confirmada tras resultado exitoso con estado `CONFIRMADA`. README actualizado. Pruebas del contrato en verde (2 tests, 0 fallos).
+
+### Tarea 9: Integración frontend/backend — autenticación y doctores
+- **Fecha y hora:** 2026-12-04 13:49 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Alinear el adaptador frontend de autenticación y doctores con los contratos REST y corregir el permiso por rol de la lista de doctores.
+- **Instrucción o prompt del usuario:** «primero realicemos la integración de backend y frontend»; aprobó iniciar por autenticación y doctores.
+- **Propuesta:** Normalizar respuestas snake_case para las vistas, enviar los cuerpos REST documentados y comprobar que `GET /api/v1/doctors` solo permita el rol PACIENTE.
+- **Decisión del usuario:** Aprobó el primer paso (autenticación y doctores), con revisión antes de avanzar al siguiente.
+- **Resultado logrado:** Adaptadores frontend para listar doctores y gestión administrativa, incluyendo paginación, horarios y creación con campos snake_case; prueba del contrato agregada. Corregida la autorización de `GET /api/v1/doctors` para exigir rol PACIENTE según `Contratos_Rest.md`. Frontend: 12 pruebas aprobadas. Backend `DoctorControllerTests`: 6 aprobadas. Las pruebas backend se ejecutaron con Maven desde la caché local porque `mvnw.cmd` falló al evaluar `Get-Item ... .Target[0]` en PowerShell.
