@@ -96,3 +96,54 @@ Registra cada tarea con la plantilla siguiente. Usa fecha y hora local con zona 
 - **Actualizaci�n (2026-12-04 16:10, America/Lima):** Se verific� que Spring ya importa .env desde pplication.yaml y que las cuatro variables de Azure est�n configuradas, sin mostrar sus valores. Se limit� la prueba autom�tica de conectividad al inicio mediante AZURE_AI_SMOKE_TEST_ENABLED, desactivada por defecto; el llamado ordinario al modelo ocurre bajo demanda mediante el endpoint autenticado.
 
 - **Actualizaci�n (2026-12-04 16:25, America/Lima):** Prueba temporal por consola ejecutada con el SDK OpenAI del proyecto, el deployment y la clave configurados en .env. Se envi� una �nica consulta general: ��Cu�l es la capital del Per�?�. El modelo respondi� �La capital del Per� es Lima�. La prueba temporal se elimin� despu�s de ejecutarla; no quedaron cambios de c�digo de esa comprobaci�n.
+
+### Tarea 11: Registro de pacientes con datos de identidad y contacto
+- **Fecha y hora:** 2026-12-05 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Ampliar el registro público para solicitar DNI, nombres, apellidos, celular, contraseña y confirmación, y crear en la misma operación el usuario y su perfil de paciente.
+- **Instrucción o prompt del usuario:** «el registro de usuarios si debe pedir DNI, nombre, apellido, celular, contraseña y confirma contraseña»; aprobó la propuesta de implementación backend por etapas.
+- **Propuesta:** Validar el contrato completo en backend, persistir el perfil asociado de forma transaccional, mantener el login sin cambios y revisar esta unidad antes de iniciar otra. Para Azure, el usuario aclaró que ACR almacenará las imágenes de contenedor.
+- **Decisión del usuario:** Aprobó iniciar el registro backend; indicó que utilizará ACR para imágenes de contenedor.
+- **Resultado logrado:** Actualizados `RegisterRequest`, `AuthController`, `AuthService`, manejo de duplicidad DNI y perfil JPA `Patient` con su repositorio. Actualizados README y `Contratos_Rest.md`. Pruebas enfocadas `AuthControllerTests` y `AuthServiceTests`: 21 aprobadas, 0 fallos.
+
+### Tarea 12: Actualizar colección Postman y ejecutar suite completa
+- **Fecha y hora:** 2026-12-05 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Alinear el request de registro de pacientes de la colección Postman con el contrato ampliado y verificar todos los tests del backend.
+- **Instrucción o prompt del usuario:** «actualiza la coleccion de postman y verifica todos los test».
+- **Propuesta:** Actualizar el request con los campos requeridos y valores únicos por ejecución; validar la colección y ejecutar la suite Maven completa.
+- **Decisión del usuario:** Solicitó la actualización y verificación.
+- **Resultado logrado:** `register-patient.request.yaml` ahora envía DNI, nombres, apellidos, celular, contraseña y confirmación; el script genera correo y DNI para cada ejecución. `postman collection lint postman/collections/auth-endpoints`: sin errores ni advertencias. Maven ejecutó 53 tests: 52 pasaron y `BackendApplicationTests.contextLoads` falló porque Spring no encuentra un bean `com.fasterxml.jackson.databind.ObjectMapper` requerido por `AssistantService`. El error ocurre al iniciar el contexto general y no en las pruebas del registro.
+
+### Tarea 13: Alinear el módulo assistant con Jackson 3
+- **Fecha y hora:** 2026-12-05 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Corregir el uso de Jackson 2 en el módulo del asistente para integrarse con el mapper Jackson 3 auto-configurado por Spring Boot 4.
+- **Instrucción o prompt del usuario:** «alinear a jackson 3».
+- **Propuesta:** Migrar el servicio, el ejecutor de herramientas y sus pruebas a `tools.jackson`; añadir cobertura para JSON inválido y verificar el inicio de la aplicación y la suite completa.
+- **Decisión del usuario:** Solicitó alinear Jackson.
+- **Resultado logrado:** `AssistantService` y `AssistantToolExecutor` usan Jackson 3; las pruebas del contrato y del ejecutor también. La carga de argumentos JSON inválidos sigue retornando `IllegalArgumentException`. `BackendApplicationTests.contextLoads` ya inicia correctamente. Suite completa: 54 tests, 0 fallos.
+
+### Tarea 14: Unificar alta de cuenta y perfil de paciente
+- **Fecha y hora:** 2026-12-06 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Eliminar el endpoint duplicado `POST /api/v1/patients`, mantener la creación del paciente dentro de `POST /api/v1/auth/register` y asignar la persistencia del perfil al módulo `paciente`.
+- **Instrucción o prompt del usuario:** «apliquemos el plan de implementación»; referido al plan aprobado de eliminar el alta duplicada y alinear registro e identidad antes de abordar citas y Function Calling.
+- **Propuesta:** Corregir primero pruebas, luego implementación; alinear contratos REST, contrato de herramientas y README; verificar pruebas y detenerse para revisión antes de la siguiente etapa.
+- **Decisión del usuario:** Aprobó aplicar el plan de implementación.
+- **Resultado logrado:** `AuthService` delega la creación del perfil a `PatientService`; el contrato REST y el README ya no definen `POST /api/v1/patients`; el contrato de Function Calling ya no incluye `registrar_paciente` y está versionado como 1.1.0. Pruebas enfocadas y suite completa pendientes al cierre de esta tarea.
+- **Verificación final:** JSON del contrato válido; pruebas enfocadas: 26 aprobadas, 0 fallos; suite completa: 58 aprobadas, 0 fallos.
+- **Nota de cierre:** La verificación final registrada arriba reemplaza el estado provisional de pruebas pendientes indicado en el resultado inicial.
+
+### Tarea 15: Consultar disponibilidad para citas
+- **Fecha y hora:** 2026-12-07 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Iniciar la implementación de citas con `GET /api/v1/appointments/availability`, usando el esquema Flyway existente y respetando horarios médicos, turnos ocupados y horas transcurridas.
+- **Instrucción o prompt del usuario:** «aprobado», autorizando continuar con el plan de implementación de citas y Function Calling después de revisar la fase de registro e identidad.
+- **Propuesta:** Empezar con una operación vertical; definir primero pruebas de servicio y endpoint, implementar el mapeo de la tabla `appointments`, validar acceso solo para pacientes y ejecutar la suite completa antes de continuar.
+- **Decisión del usuario:** Aprobó continuar con el plan.
+- **Resultado logrado:** Implementados mapeo JPA y repositorio de `appointments`, cálculo de disponibilidad con exclusión de reservas vigentes/citas confirmadas y horas pasadas, endpoint con `doctor_id` y `date`, y autorización de rol `PACIENTE`. Pruebas enfocadas: 7 aprobadas; suite del backend: 65 aprobadas, 0 fallos. Las demás operaciones de citas y tools quedan pendientes de revisión de esta unidad.
+
+### Tarea 16: Habilitar Function Calling para consultar disponibilidad
+- **Fecha y hora:** 2026-12-07 (America/Lima, UTC-05:00)
+- **Detalle de la tarea:** Conectar la herramienta `consultar_disponibilidad` al modelo y ejecutor, reutilizando el servicio REST de disponibilidad.
+- **Instrucción o prompt del usuario:** «APROBADO», aprobación de la primera unidad de citas y autorización para continuar con el plan.
+- **Propuesta:** Añadir cobertura de contrato estricto, validación/despacho de argumentos y continuidad del ciclo de herramientas con identidad autenticada.
+- **Decisión del usuario:** Aprobó continuar.
+- **Resultado logrado:** El modelo declara la herramienta `consultar_disponibilidad`; el ejecutor valida `doctor_id` y fecha ISO, y delega en `AppointmentService`. Las pruebas enfocadas del contrato, ejecutor y servicio conversacional: 11 aprobadas. Suite completa pendiente de registrar en la revisión final de esta unidad.
+- **Verificación final:** Pruebas enfocadas: 11 aprobadas; suite completa: 69 pruebas aprobadas, 0 fallos/errores. Esta verificación reemplaza el estado provisional pendiente.

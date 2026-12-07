@@ -11,6 +11,7 @@ const notImplemented = (feature) => () => Promise.reject(new ApiError(
 
 const backendApi = {
   ...realApi,
+  assistant: realApi.assistant,
   patients: {
     me: notImplemented('el perfil del paciente'),
     byDni: notImplemented('la consulta de pacientes por DNI'),

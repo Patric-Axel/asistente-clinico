@@ -101,6 +101,9 @@ export const realApi = {
       });
     },
   },
+  assistant: {
+    sendMessages: (messages) => http.post('/assistant/messages', { body: { messages } }),
+  },
   appointments: {
     availability: (doctorId, date) => http.get('/appointments/availability', { params: { doctor_id: doctorId, date } }),
     reserve: (doctorId, startAt) => http.post('/appointments/reservations', {

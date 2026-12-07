@@ -1,5 +1,13 @@
 # Registro de tareas asistidas por IA
 
+## 2026-12-05 — Registro completo y chat con Function Calling
+
+- **Detalle:** Completar los datos obligatorios de registro de paciente y conectar el chat autenticado al endpoint de mensajes, pasando el historial reciente solo en memoria. Habilitar en Azure OpenAI únicamente la función `listar_doctores`, que es la tool ya ejecutada por el backend.
+- **Prompt del usuario:** «vamos con el paso 1 y luego con el paso 2 realizas las pruebas y nos detenemos a revisar el flujo».
+- **Propuesta:** Paso 1: alinear formulario, adaptador y mock al contrato de registro. Paso 2: conectar el chat con `POST /api/v1/assistant/messages` y el ciclo de Function Calling existente; conservar en el cliente el historial reciente y reiniciarlo cuando se reinicie o cierre la pantalla.
+- **Decisión del usuario:** Aprobó ejecutar ambos pasos y detenerse para revisar el flujo después de las pruebas.
+- **Resultado logrado:** Formulario y mock incluyen correo, DNI, nombres, celular, contraseña y confirmación. El chat envía los mensajes recientes al backend y añade la respuesta; el historial no se persiste. El backend anuncia solo `listar_doctores` al modelo, ejecuta su resultado y solicita la respuesta final, con máximo de tres rondas de tools. Las operaciones sobre pacientes y citas siguen sin estar disponibles. Pruebas: frontend 22/22 con `VITE_USE_MOCKS=true`; build frontend exitoso; backend 55/55. El modo mock se habilitó solo para las pruebas porque `frontend/.env` selecciona backend real y la suite de navegación requiere el mock.
+
 ## 2026-12-04 — Documentación y guía del frontend
 
 - **Detalle:** Alinear la documentación de frontend con las responsabilidades del backend y crear una guía propia para frontend.

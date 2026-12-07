@@ -10,6 +10,8 @@ import com.asistenteclinico.auth.exception.RefreshTokenInvalidException;
 import com.asistenteclinico.auth.model.RefreshToken;
 import com.asistenteclinico.auth.model.Role;
 import com.asistenteclinico.auth.model.User;
+import com.asistenteclinico.paciente.exception.PatientDniAlreadyExistsException;
+import com.asistenteclinico.paciente.service.PatientService;
 import com.asistenteclinico.auth.repository.RefreshTokenRepository;
 import com.asistenteclinico.auth.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +54,8 @@ class AuthServiceTests {
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
     @Mock
+    private PatientService patientService;
+    @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
     private JwtService jwtService;
@@ -60,7 +64,7 @@ class AuthServiceTests {
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(userRepository, refreshTokenRepository, passwordEncoder,
+        authService = new AuthService(userRepository, patientService, refreshTokenRepository, passwordEncoder,
                 jwtService, CLOCK, Duration.ofDays(30));
     }
 
@@ -71,7 +75,8 @@ class AuthServiceTests {
         when(passwordEncoder.encode("Clave123*")).thenReturn("bcrypt-hash");
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
 
-        RegisterResponse response = authService.register("patient@example.com", "Clave123*");
+        RegisterResponse response = authService.register("patient@example.com", "12345678", "Ana", "Paz",
+                "+51987654321", "Clave123*");
 
         assertEquals(new RegisterResponse(21L, "patient@example.com", Role.PACIENTE), response);
         verify(passwordEncoder).encode("Clave123*");
@@ -80,6 +85,7 @@ class AuthServiceTests {
         assertEquals("bcrypt-hash", userCaptor.getValue().getPasswordHash());
         assertNotEquals("Clave123*", userCaptor.getValue().getPasswordHash());
         assertEquals(Role.PACIENTE, userCaptor.getValue().getRole());
+        verify(patientService).createProfile(savedUser, "12345678", "Ana", "Paz", "+51987654321");
     }
 
     @Test
@@ -87,7 +93,20 @@ class AuthServiceTests {
         when(userRepository.existsByEmail("patient@example.com")).thenReturn(true);
 
         assertThrows(EmailAlreadyExistsException.class,
-                () -> authService.register("patient@example.com", "Clave123*"));
+                () -> authService.register("patient@example.com", "12345678", "Ana", "Paz",
+                        "+51987654321", "Clave123*"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void rejectsRegistrationWhenDniAlreadyExistsBeforeCreatingAccount() {
+        when(userRepository.existsByEmail("patient@example.com")).thenReturn(false);
+        when(patientService.dniExists("12345678")).thenReturn(true);
+
+        assertThrows(PatientDniAlreadyExistsException.class,
+                () -> authService.register("patient@example.com", "12345678", "Ana", "Paz",
+                        "+51987654321", "Clave123*"));
+        verify(userRepository, never()).save(any(User.class));
         verify(userRepository, never()).save(any(User.class));
     }
 

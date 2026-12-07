@@ -18,10 +18,25 @@ public class DoctorExceptionHandler {
                         List.of(new ErrorDetail("schedules", exception.getMessage())))));
     }
 
+    @ExceptionHandler(DoctorNotFoundException.class)
+    ResponseEntity<ApiErrorResponse> handleDoctorNotFound() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiErrorResponse(
+                false, new ErrorBody("DOCTOR_NOT_FOUND", "El doctor no existe.")));
+    }
+
+    @ExceptionHandler(DoctorInactiveException.class)
+    ResponseEntity<ApiErrorResponse> handleDoctorInactive() {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiErrorResponse(
+                false, new ErrorBody("DOCTOR_INACTIVE", "El doctor está inactivo.")));
+    }
+
     public record ApiErrorResponse(boolean success, ErrorBody error) {
     }
 
     public record ErrorBody(String code, String message, List<ErrorDetail> details) {
+        public ErrorBody(String code, String message) {
+            this(code, message, List.of());
+        }
     }
 
     public record ErrorDetail(String field, String message) {

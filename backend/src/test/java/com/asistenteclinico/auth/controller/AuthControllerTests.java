@@ -10,6 +10,7 @@ import com.asistenteclinico.auth.service.AuthService;
 import com.asistenteclinico.auth.service.JwtService;
 import com.asistenteclinico.auth.exception.EmailAlreadyExistsException;
 import com.asistenteclinico.auth.exception.InvalidCredentialsException;
+import com.asistenteclinico.paciente.exception.PatientDniAlreadyExistsException;
 import com.asistenteclinico.auth.exception.RefreshTokenInvalidException;
 import com.asistenteclinico.common.config.TimeConfig;
 import com.asistenteclinico.security.config.JwtConfig;
@@ -49,16 +50,46 @@ class AuthControllerTests {
 
     @Test
     void registerReturnsCreatedPatientAccount() throws Exception {
-        when(authService.register("patient@example.com", "Clave123*"))
+        when(authService.register("patient@example.com", "12345678", "Ana", "Paz",
+                "+51987654321", "Clave123*"))
                 .thenReturn(new RegisterResponse(1L, "patient@example.com", Role.PACIENTE));
 
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"patient@example.com\",\"password\":\"Clave123*\"}"))
+                        .content("{\"email\":\"patient@example.com\",\"dni\":\"12345678\","
+                                + "\"first_name\":\"Ana\",\"last_name\":\"Paz\","
+                                + "\"phone\":\"+51987654321\",\"password\":\"Clave123*\","
+                                + "\"confirm_password\":\"Clave123*\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.user_id").value(1))
                 .andExpect(jsonPath("$.email").value("patient@example.com"))
                 .andExpect(jsonPath("$.role").value("PACIENTE"));
+        verify(authService).register("patient@example.com", "12345678", "Ana", "Paz",
+                "+51987654321", "Clave123*");
+    }
+
+    @Test
+    void registerRejectsMismatchedPasswordConfirmation() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"patient@example.com\",\"dni\":\"12345678\","
+                                + "\"first_name\":\"Ana\",\"last_name\":\"Paz\","
+                                + "\"phone\":\"+51987654321\",\"password\":\"Clave123*\","
+                                + "\"confirm_password\":\"OtraClave123*\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void registerRejectsDniThatIsNotEightDigits() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"patient@example.com\",\"dni\":\"1234\","
+                                + "\"first_name\":\"Ana\",\"last_name\":\"Paz\","
+                                + "\"phone\":\"+51987654321\",\"password\":\"Clave123*\","
+                                + "\"confirm_password\":\"Clave123*\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
     }
 
     @Test
@@ -74,14 +105,34 @@ class AuthControllerTests {
 
     @Test
     void registerMapsExistingEmailToConflict() throws Exception {
-        when(authService.register("patient@example.com", "Clave123*"))
+        when(authService.register("patient@example.com", "12345678", "Ana", "Paz",
+                "+51987654321", "Clave123*"))
                 .thenThrow(new EmailAlreadyExistsException());
 
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"patient@example.com\",\"password\":\"Clave123*\"}"))
+                        .content("{\"email\":\"patient@example.com\",\"dni\":\"12345678\","
+                                + "\"first_name\":\"Ana\",\"last_name\":\"Paz\","
+                                + "\"phone\":\"+51987654321\",\"password\":\"Clave123*\","
+                                + "\"confirm_password\":\"Clave123*\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("EMAIL_ALREADY_EXISTS"));
+    }
+
+    @Test
+    void registerMapsExistingDniToConflict() throws Exception {
+        when(authService.register("patient@example.com", "12345678", "Ana", "Paz",
+                "+51987654321", "Clave123*"))
+                .thenThrow(new PatientDniAlreadyExistsException());
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"patient@example.com\",\"dni\":\"12345678\","
+                                + "\"first_name\":\"Ana\",\"last_name\":\"Paz\","
+                                + "\"phone\":\"+51987654321\",\"password\":\"Clave123*\","
+                                + "\"confirm_password\":\"Clave123*\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("DNI_ALREADY_EXISTS"));
     }
 
     @Test

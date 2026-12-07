@@ -10,21 +10,20 @@ Base: `/api/v1`
 | 2 | POST | `/api/v1/auth/login` |
 | 3 | POST | `/api/v1/auth/refresh` |
 | 4 | POST | `/api/v1/auth/logout` |
-| 5 | POST | `/api/v1/patients` |
-| 6 | GET | `/api/v1/patients/dni/{dni}` |
-| 7 | GET | `/api/v1/patients/me` |
-| 8 | GET | `/api/v1/doctors` |
-| 9 | GET | `/api/v1/appointments/availability` |
-| 10 | POST | `/api/v1/appointments/reservations` |
-| 11 | POST | `/api/v1/appointments/reservations/{id}/confirm` |
-| 12 | DELETE | `/api/v1/appointments/reservations/{id}` |
-| 13 | GET | `/api/v1/appointments/{id}` |
-| 14 | PATCH | `/api/v1/appointments/{id}/cancel` |
-| 15 | GET | `/api/v1/admin/patients` |
-| 16 | GET | `/api/v1/admin/appointments` |
-| 17 | POST | `/api/v1/admin/doctors` |
-| 18 | GET | `/api/v1/admin/doctors` |
-| 19 | POST | `/api/v1/assistant/messages` |
+| 5 | GET | `/api/v1/patients/dni/{dni}` |
+| 6 | GET | `/api/v1/patients/me` |
+| 7 | GET | `/api/v1/doctors` |
+| 8 | GET | `/api/v1/appointments/availability` |
+| 9 | POST | `/api/v1/appointments/reservations` |
+| 10 | POST | `/api/v1/appointments/reservations/{id}/confirm` |
+| 11 | DELETE | `/api/v1/appointments/reservations/{id}` |
+| 12 | GET | `/api/v1/appointments/{id}` |
+| 13 | PATCH | `/api/v1/appointments/{id}/cancel` |
+| 14 | GET | `/api/v1/admin/patients` |
+| 15 | GET | `/api/v1/admin/appointments` |
+| 16 | POST | `/api/v1/admin/doctors` |
+| 17 | GET | `/api/v1/admin/doctors` |
+| 18 | POST | `/api/v1/assistant/messages` |
 
 ---
 
@@ -35,9 +34,22 @@ Base: `/api/v1`
 ```json
 {
   "email": "juan@gmail.com",
-  "password": "Clave123*"
+  "dni": "12345678",
+  "first_name": "Juan",
+  "last_name": "Pérez",
+  "phone": "+51987654321",
+  "password": "Clave123*",
+  "confirm_password": "Clave123*"
 }
 ```
+
+Todos los campos son obligatorios. `email` debe ser válido y tener como
+máximo 120 caracteres; `dni` debe contener exactamente 8 dígitos; los
+nombres y apellidos deben tener entre 1 y 80 caracteres; `phone` debe
+contener entre 7 y 20 caracteres permitidos para teléfono y al menos un
+dígito; `password` debe tener entre 8 y 72 caracteres. `confirm_password`
+debe coincidir con `password` y no se almacena. La cuenta y el perfil de
+paciente se crean juntos con rol `PACIENTE`.
 
 **Response 201**
 
@@ -48,6 +60,9 @@ Base: `/api/v1`
   "role": "PACIENTE"
 }
 ```
+
+**Errores:** `400 VALIDATION_ERROR`, `409 EMAIL_ALREADY_EXISTS`,
+`409 DNI_ALREADY_EXISTS`.
 
 ---
 
@@ -126,35 +141,7 @@ su vigencia máxima de 15 minutos.
 
 ---
 
-## 5. POST /api/v1/patients
-
-**Request**
-
-```json
-{
-  "dni": "12345678",
-  "first_name": "Juan",
-  "last_name": "Perez",
-  "phone": "+51999888777"
-}
-```
-
-**Response 201**
-
-```json
-{
-  "id": 1,
-  "dni": "12345678",
-  "first_name": "Juan",
-  "last_name": "Perez",
-  "phone": "+51999888777",
-  "created_at": "2026-12-01T10:00:00-05:00"
-}
-```
-
----
-
-## 6. GET /api/v1/patients/dni/{dni}
+## 5. GET /api/v1/patients/dni/{dni}
 
 **Response 200**
 
@@ -182,7 +169,7 @@ su vigencia máxima de 15 minutos.
 
 ---
 
-## 7. GET /api/v1/patients/me
+## 6. GET /api/v1/patients/me
 
 **Response 200**
 
@@ -199,7 +186,7 @@ su vigencia máxima de 15 minutos.
 
 ---
 
-## 8. GET /api/v1/doctors
+## 7. GET /api/v1/doctors
 
 Lista únicamente doctores activos. Requiere autenticación de paciente.
 
@@ -232,7 +219,7 @@ Lista únicamente doctores activos. Requiere autenticación de paciente.
 
 ---
 
-## 9. GET /api/v1/appointments/availability
+## 8. GET /api/v1/appointments/availability
 
 **Query Params**
 
@@ -257,7 +244,7 @@ Lista únicamente doctores activos. Requiere autenticación de paciente.
 
 ---
 
-## 10. POST /api/v1/appointments/reservations
+## 9. POST /api/v1/appointments/reservations
 
 **Request**
 
@@ -284,7 +271,7 @@ Lista únicamente doctores activos. Requiere autenticación de paciente.
 
 ---
 
-## 11. POST /api/v1/appointments/reservations/{id}/confirm
+## 10. POST /api/v1/appointments/reservations/{id}/confirm
 
 **Request:** Sin body.
 
@@ -303,7 +290,7 @@ Lista únicamente doctores activos. Requiere autenticación de paciente.
 
 ---
 
-## 12. DELETE /api/v1/appointments/reservations/{id}
+## 11. DELETE /api/v1/appointments/reservations/{id}
 
 **Response 200**
 
@@ -317,7 +304,7 @@ Lista únicamente doctores activos. Requiere autenticación de paciente.
 
 ---
 
-## 13. GET /api/v1/appointments/{id}
+## 12. GET /api/v1/appointments/{id}
 
 Consultar una cita o reserva del paciente autenticado.
 
@@ -363,7 +350,7 @@ Authorization: Bearer <access_token>
 
 ---
 
-## 14. PATCH /api/v1/appointments/{id}/cancel
+## 13. PATCH /api/v1/appointments/{id}/cancel
 
 Cancelar una cita confirmada con al menos 24 horas de anticipación.
 
@@ -400,7 +387,7 @@ Sin body.
 
 ---
 
-## 15. GET /api/v1/admin/patients
+## 14. GET /api/v1/admin/patients
 
 Listar pacientes registrados.
 
@@ -448,7 +435,7 @@ GET /api/v1/admin/patients?dni=12345678
 
 ---
 
-## 16. GET /api/v1/admin/appointments
+## 15. GET /api/v1/admin/appointments
 
 Listado administrativo de citas y reservas.
 
@@ -509,7 +496,7 @@ GET /api/v1/admin/appointments?doctor_id=1&status=CONFIRMADA
 
 ---
 
-## 17. POST /api/v1/admin/doctors
+## 16. POST /api/v1/admin/doctors
 
 Registrar doctor con horario y especialidad.
 
@@ -577,7 +564,7 @@ Registrar doctor con horario y especialidad.
 
 ---
 
-## 18. GET /api/v1/admin/doctors
+## 17. GET /api/v1/admin/doctors
 
 Listado administrativo de doctores, incluidos los inactivos salvo que se solicite `active=true`.
 
@@ -636,7 +623,7 @@ GET /api/v1/admin/doctors?active=true
 
 ---
 
-## 19. POST /api/v1/assistant/messages
+## 18. POST /api/v1/assistant/messages
 
 **Autenticación:** requiere `Authorization: Bearer <access_token>`.
 
@@ -701,9 +688,9 @@ Los ejemplos comparten el mismo conjunto de datos para mantener la coherencia en
 - **Paciente:** id `1`, DNI `12345678`, Juan Perez (`juan@gmail.com`).
 - **Doctor:** id `1`, Carlos Mendoza, Cardiologia, atiende lunes y miércoles de 08:00 a 13:00 (consulta de 45 min, intervalo de 60 min).
 - **Cita:** id `1024`, lunes `2026-12-07` de 09:00 a 09:45. Se reserva a las 10:30, vence a las 10:35 y se confirma a las 10:33 del `2026-12-01`.
-- **Reserva cancelada (contrato 12):** id `1025`, distinta de la 1024 porque esa se confirma en el contrato 11.
+- **Reserva cancelada (contrato 11):** id `1025`, distinta de la 1024 porque esa se confirma en el contrato 10.
 
 ## Notas
 
-- Los contratos 6, 7 y 8 solo muestran response; el 12 no indica si lleva body.
-- Solo los contratos 13 y 14 muestran errores específicos, además del formato de error estándar.
+- Los contratos 5, 6 y 7 solo muestran response; el 11 no indica si lleva body.
+- Solo los contratos 12 y 13 muestran errores específicos, además del formato de error estándar.

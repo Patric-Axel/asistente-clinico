@@ -11,13 +11,19 @@ body:
   content: |-
     {
       "email": "{{test_email}}",
-      "password": "PostmanTest123*"
+      "dni": "{{test_dni}}",
+      "first_name": "Paciente",
+      "last_name": "Postman",
+      "phone": "+51987654321",
+      "password": "PostmanTest123*",
+      "confirm_password": "PostmanTest123*"
     }
 scripts:
   - type: beforeRequest
     language: text/javascript
     code: |-
       pm.environment.set('test_email', `postman-${Date.now()}@example.com`);
+      pm.environment.set('test_dni', String(Date.now() % 100000000).padStart(8, '0'));
   - type: afterResponse
     language: text/javascript
     code: |-

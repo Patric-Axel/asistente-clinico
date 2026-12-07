@@ -7,6 +7,9 @@ import com.asistenteclinico.auth.dto.RegisterResponse;
 import com.asistenteclinico.auth.model.RefreshToken;
 import com.asistenteclinico.auth.model.Role;
 import com.asistenteclinico.auth.model.User;
+import com.asistenteclinico.paciente.exception.PatientDniAlreadyExistsException;
+import com.asistenteclinico.paciente.service.PatientService;
+import org.hibernate.exception.ConstraintViolationException;
 import com.asistenteclinico.auth.repository.RefreshTokenRepository;
 import com.asistenteclinico.auth.repository.UserRepository;
 import com.asistenteclinico.auth.exception.EmailAlreadyExistsException;
@@ -36,6 +39,7 @@ public class AuthService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
+    private final PatientService patientService;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -44,12 +48,14 @@ public class AuthService {
 
     public AuthService(
             UserRepository userRepository,
+            PatientService patientService,
             RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             Clock clock,
             @Value("${auth.refresh-token.lifetime}") Duration refreshTokenLifetime) {
         this.userRepository = userRepository;
+        this.patientService = patientService;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -58,18 +64,41 @@ public class AuthService {
     }
 
     @Transactional
-    public RegisterResponse register(String email, String password) {
+    public RegisterResponse register(
+            String email, String dni, String firstName, String lastName, String phone, String password) {
         if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyExistsException();
+        }
+        if (patientService.dniExists(dni)) {
+            throw new PatientDniAlreadyExistsException();
         }
 
         User user = new User(email, passwordEncoder.encode(password), Role.PACIENTE);
         try {
             user = userRepository.save(user);
+            patientService.createProfile(user, dni, firstName, lastName, phone);
         } catch (DataIntegrityViolationException exception) {
-            throw new EmailAlreadyExistsException();
+            if (violatesConstraint(exception, "uk_users_email")) {
+                throw new EmailAlreadyExistsException();
+            }
+            throw exception;
         }
         return new RegisterResponse(user.getId(), user.getEmail(), user.getRole());
+    }
+
+    private static boolean violatesConstraint(DataIntegrityViolationException exception, String constraintName) {
+        Throwable cause = exception;
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException violation
+                    && constraintName.equalsIgnoreCase(violation.getConstraintName())) {
+                return true;
+            }
+            if (cause.getMessage() != null && cause.getMessage().contains(constraintName)) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     @Transactional

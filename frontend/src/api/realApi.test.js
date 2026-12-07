@@ -39,6 +39,40 @@ describe('realApi contract adapters', () => {
     }));
   });
 
+  it('sends all backend patient registration fields using contract names', async () => {
+    const registration = {
+      email: 'ana@example.com',
+      dni: '12345678',
+      first_name: 'Ana',
+      last_name: 'Paz',
+      phone: '+51987654321',
+      password: 'Clave123*',
+      confirm_password: 'Clave123*',
+    };
+    fetch.mockResolvedValue(jsonResponse({ user_id: 9, email: registration.email, role: 'PACIENTE' }, 201));
+
+    await expect(realApi.auth.register(registration)).resolves.toEqual({
+      user_id: 9,
+      email: 'ana@example.com',
+      role: 'PACIENTE',
+    });
+    expect(fetch).toHaveBeenCalledWith('/api/v1/auth/register', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify(registration),
+    }));
+  });
+
+  it('sends recent chat messages to the authenticated assistant endpoint', async () => {
+    const messages = [{ role: 'user', content: '¿Qué doctores están disponibles?' }];
+    fetch.mockResolvedValue(jsonResponse({ response: 'Hay doctores disponibles.' }));
+
+    await expect(realApi.assistant.sendMessages(messages)).resolves.toEqual({ response: 'Hay doctores disponibles.' });
+    expect(fetch).toHaveBeenCalledWith('/api/v1/assistant/messages', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ messages }),
+    }));
+  });
+
   it('sends the refresh token in the documented request body', async () => {
     fetch.mockResolvedValue(jsonResponse({ access_token: 'new-access-token', token_type: 'Bearer', expires_in: 900 }));
 

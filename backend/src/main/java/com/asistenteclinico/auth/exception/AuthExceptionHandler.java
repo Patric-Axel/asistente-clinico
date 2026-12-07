@@ -1,5 +1,6 @@
 package com.asistenteclinico.auth.exception;
 
+import com.asistenteclinico.paciente.exception.PatientDniAlreadyExistsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -29,6 +30,11 @@ public class AuthExceptionHandler {
     @ExceptionHandler(EmailAlreadyExistsException.class)
     ResponseEntity<ApiErrorResponse> handleDuplicateEmail() {
         return error(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS", "El correo ya está registrado.", List.of());
+    }
+
+    @ExceptionHandler(PatientDniAlreadyExistsException.class)
+    ResponseEntity<ApiErrorResponse> handleDuplicatePatientDni() {
+        return error(HttpStatus.CONFLICT, "DNI_ALREADY_EXISTS", "El DNI ya esta registrado.", List.of());
     }
 
     @ExceptionHandler(InvalidCredentialsException.class)

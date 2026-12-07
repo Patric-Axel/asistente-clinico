@@ -446,12 +446,19 @@ Entrada:
   Campo        Tipo       Obligatorio Regla
   ------------ -------- ------------- --------------------------------------
   `email`      string              Sí Correo válido, máximo 120 caracteres
+  `dni`        string              Sí Exactamente 8 dígitos; único
+  `first_name` string              Sí Entre 1 y 80 caracteres
+  `last_name`  string              Sí Entre 1 y 80 caracteres
+  `phone`      string              Sí Entre 7 y 20 caracteres permitidos; requiere un dígito
   `password`   string              Sí Entre 8 y 72 caracteres
+  `confirm_password` string        Sí Debe coincidir con `password`; no se almacena
 
 Respuesta `201 Created`: `user_id`, `email`, `role`. El rol creado es
-siempre `PACIENTE`.
+siempre `PACIENTE`. El backend crea también el perfil de paciente asociado
+en la misma operación.
 
-Errores: `400 VALIDATION_ERROR`, `409 EMAIL_ALREADY_EXISTS`.
+Errores: `400 VALIDATION_ERROR`, `409 EMAIL_ALREADY_EXISTS`,
+`409 DNI_ALREADY_EXISTS`.
 
 **Inicio de sesión --- `POST /api/v1/auth/login`**
 
@@ -495,9 +502,6 @@ token conserva su vigencia máxima de 15 minutos.
   ------------------------------------------------------------------------------------
   Método            Endpoint                       Función           Acceso
   ----------------- ------------------------------ ----------------- -----------------
-  POST              `/api/v1/patients`             Registrar perfil  `PACIENTE`
-                                                   del paciente      
-
   GET               `/api/v1/patients/dni/{dni}`   Consultar         `PACIENTE`,
                                                    registro por DNI  `RECEPCIONISTA`
                                                                      con restricciones
@@ -509,25 +513,6 @@ token conserva su vigencia máxima de 15 minutos.
   GET               `/api/v1/doctors`              Listar doctores   `PACIENTE`
                                                    activos           
   ------------------------------------------------------------------------------------
-
-**Registro de paciente --- `POST /api/v1/patients`**
-
-Entrada:
-
-  Campo          Tipo       Obligatorio Regla
-  -------------- -------- ------------- --------------------------------------------
-  `dni`          string              Sí Exactamente 8 dígitos; único
-  `first_name`   string              Sí 1 a 80 caracteres
-  `last_name`    string              Sí 1 a 80 caracteres
-  `phone`        string              No 7 a 20 caracteres; dígitos, espacios y `+`
-
-El `user_id` se obtiene del JWT, nunca del cuerpo de la solicitud.
-
-Respuesta `201 Created`: `id`, `dni`, `first_name`, `last_name`,
-`phone`, `created_at`.
-
-Errores: `400 VALIDATION_ERROR`, `403 ACCESS_DENIED`,
-`409 DNI_ALREADY_EXISTS`, `409 PATIENT_PROFILE_EXISTS`.
 
 **Consulta por DNI --- `GET /api/v1/patients/dni/{dni}`**
 
@@ -761,7 +746,7 @@ Respuesta `200 OK`: `{"response":"Tu última cita es el 7 de diciembre a las 09:
 
 ## 12. Contratos de Function Calling
 
-Las nueve definiciones estrictas y el prompt de sistema v1 están
+Las ocho definiciones estrictas y el prompt de sistema v1.1 están
 versionados en `src/main/resources/assistant/v1/contract.json`; ese
 archivo es la fuente para integrar Function Calling.
 
@@ -771,9 +756,6 @@ equivalente. Se ejecuta con la identidad del paciente autenticado.
   ----------------------------------------------------------------------------
   Herramienta                  Parámetros              Resultado principal
   ---------------------------- ----------------------- -----------------------
-  `registrar_paciente`         `dni`, `first_name`,    Datos del paciente
-                               `last_name`, `phone`    creado
-
   `buscar_paciente_por_dni`    `dni`                   `registered`, `patient`
 
   `listar_doctores`            Ninguno                 `doctors`
@@ -928,9 +910,6 @@ y el motivo.
 
   `DNI_ALREADY_EXISTS`                                  409 El DNI ya está
                                                             registrado
-
-  `PATIENT_PROFILE_EXISTS`                              409 El usuario ya tiene
-                                                            perfil de paciente
 
   `PATIENT_PROFILE_REQUIRED`                            409 Se requiere perfil de
                                                             paciente para

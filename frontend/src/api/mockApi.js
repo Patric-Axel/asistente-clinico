@@ -147,11 +147,21 @@ export const mockApi = {
       await wait();
       const details = [];
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email ?? '')) details.push({ field: 'email', message: 'Correo no válido.' });
+      if (!/^[0-9]{8}$/.test(data.dni ?? '')) details.push({ field: 'dni', message: 'Debe tener exactamente 8 dígitos.' });
+      if (!data.first_name?.trim() || data.first_name.length > 80) details.push({ field: 'first_name', message: 'Es obligatorio y no puede superar 80 caracteres.' });
+      if (!data.last_name?.trim() || data.last_name.length > 80) details.push({ field: 'last_name', message: 'Es obligatorio y no puede superar 80 caracteres.' });
+      if (!/^(?=.*[0-9])[0-9+() -]{7,20}$/.test(data.phone ?? '')) details.push({ field: 'phone', message: 'Debe ser un celular válido.' });
       if ((data.password ?? '').length < 8 || data.password.length > 72) details.push({ field: 'password', message: 'Debe tener entre 8 y 72 caracteres.' });
+      if (!data.confirm_password || data.confirm_password !== data.password) details.push({ field: 'confirm_password', message: 'Debe coincidir con la contraseña.' });
       if (details.length) throw validation(details);
       if (db.users.some((u) => u.email === data.email)) throw new ApiError(409, 'EMAIL_ALREADY_EXISTS', 'El correo ya está registrado');
+      if (db.patients.some((p) => p.dni === data.dni)) throw new ApiError(409, 'DNI_ALREADY_EXISTS', 'El DNI ya está registrado');
       const user = { id: db.nextIds.user++, email: data.email, password: data.password, role: 'PACIENTE' };
       db.users.push(user);
+      db.patients.push({
+        id: db.nextIds.patient++, userId: user.id, dni: data.dni,
+        firstName: data.first_name, lastName: data.last_name, phone: data.phone,
+      });
       return { userId: user.id, email: user.email, role: 'PACIENTE' };
     },
     async login({ email, password }) {
@@ -203,6 +213,18 @@ export const mockApi = {
       await wait();
       requireRole('PACIENTE');
       return db.doctors.filter((d) => d.active).map((d) => ({ id: d.id, fullName: fullName(d), specialty: d.specialty }));
+    },
+  },
+
+  assistant: {
+    async sendMessages(messages) {
+      await wait();
+      requireRole('PACIENTE');
+      const latest = messages.at(-1)?.content ?? '';
+      if (/doctor|doctores|especialista/i.test(latest)) {
+        return { response: `Doctores disponibles: ${db.doctors.filter((doctor) => doctor.active).map((doctor) => `${fullName(doctor)} (${doctor.specialty})`).join(', ')}.` };
+      }
+      return { response: 'Puedo ayudarte a consultar doctores disponibles. La gestión de citas todavía no está habilitada en esta integración.' };
     },
   },
 

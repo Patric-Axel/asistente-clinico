@@ -1,7 +1,7 @@
 package com.asistenteclinico.assistant.tools;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
@@ -15,18 +15,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AssistantFunctionContractTests {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final JsonMapper objectMapper = JsonMapper.builder().build();
 
     @Test
-    void publishesNineStrictVersionedFunctionDefinitions() throws Exception {
+    void publishesEightStrictVersionedFunctionDefinitionsWithoutDuplicatePatientRegistration() throws Exception {
         JsonNode contract = contract();
 
-        assertEquals("1.0.0", contract.path("contract_version").asText());
+        assertEquals("1.1.0", contract.path("contract_version").asString());
         JsonNode tools = contract.path("tools");
-        assertEquals(9, tools.size());
-        Set<String> names = tools.findValuesAsText("name").stream().collect(Collectors.toSet());
+        assertEquals(8, tools.size());
+        Set<String> names = tools.findValuesAsString("name").stream().collect(Collectors.toSet());
         assertEquals(Set.of(
-                "registrar_paciente",
                 "buscar_paciente_por_dni",
                 "listar_doctores",
                 "consultar_disponibilidad",
@@ -37,16 +36,16 @@ class AssistantFunctionContractTests {
                 "consultar_cita_por_id"), names);
 
         for (JsonNode tool : tools) {
-            assertEquals("function", tool.path("type").asText());
-            assertTrue(tool.path("strict").asBoolean());
-            assertEquals("object", tool.path("parameters").path("type").asText());
-            assertFalse(tool.path("parameters").path("additionalProperties").asBoolean());
+            assertEquals("function", tool.path("type").asString());
+            assertTrue(tool.path("strict").booleanValue());
+            assertEquals("object", tool.path("parameters").path("type").asString());
+            assertFalse(tool.path("parameters").path("additionalProperties").booleanValue());
         }
     }
 
     @Test
     void systemPromptEnforcesConfirmationMedicalAndResultTruthfulnessRules() throws Exception {
-        String prompt = contract().path("system_prompt").asText();
+        String prompt = contract().path("system_prompt").asString();
 
         assertNotNull(prompt);
         assertTrue(prompt.contains("confirmación explícita"));
@@ -54,6 +53,21 @@ class AssistantFunctionContractTests {
         assertTrue(prompt.contains("No diagnostiques"));
         assertTrue(prompt.contains("resultado exitoso"));
         assertTrue(prompt.contains("CONFIRMADA"));
+    }
+
+    @Test
+    void availabilityToolRequiresDoctorAndIsoDateWithoutAdditionalArguments() throws Exception {
+        JsonNode tools = contract().path("tools");
+        JsonNode availability = tools.get(2);
+        assertEquals("consultar_disponibilidad", availability.path("name").asString());
+        assertEquals(2, availability.path("parameters").path("required").size());
+        assertEquals("doctor_id", availability.path("parameters").path("required").get(0).asString());
+        assertEquals("date", availability.path("parameters").path("required").get(1).asString());
+        assertEquals("integer", availability.path("parameters").path("properties").path("doctor_id")
+                .path("type").asString());
+        assertEquals("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", availability.path("parameters").path("properties")
+                .path("date").path("pattern").asString());
+        assertFalse(availability.path("parameters").path("additionalProperties").booleanValue());
     }
 
     private JsonNode contract() throws Exception {
